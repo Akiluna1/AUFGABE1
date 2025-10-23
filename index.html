@@ -8,13 +8,14 @@
 
   <body>
     <a-scene id="mainScene" vr-mode-ui="enabled: true">
-      <!-- Assets -->
+      <!-- Assets: Hier werden alle Medienressourcen wie Bilder geladen und referenziert -->
       <a-assets>
+        <!-- Panorama-Bilder für die 360°-Hintergründe der Szenen -->
         <img id="panorama1" src="ASSETS/panorama1.jpg" crossorigin="anonymous" />
         <img id="panorama2" src="ASSETS/panorama2.jpg" crossorigin="anonymous" />
       </a-assets>
 
-      <!-- Kamera + Cursor -->
+      <!-- Kamera + Cursor: Ermöglicht die Betrachtung und Interaktion in der VR-Szene -->
       <a-entity id="cameraRig" position="0 1.6 0">
         <a-entity
           id="camera"
@@ -24,44 +25,45 @@
           raycaster="objects: .clickable"
         ></a-entity>
       </a-entity>
-      <!-- VR-Controller für Headsets -->
+      <!-- VR-Controller für Headsets: Ermöglichen Eingabe mit VR-Controllern an linken und rechten Händen -->
       <a-entity id="laserLeft" laser-controls="hand: left"></a-entity>
       <a-entity id="laserRight" laser-controls="hand: right"></a-entity>
 
-      <!-- Szene 1 -->
+      <!-- Szene 1: Erste 360°-Panorama-Szene mit Navigationskugel -->
       <a-entity id="scene1" position="0 0 0">
+        <!-- Sky-Komponente zeigt das Panorama-Bild als Hintergrund -->
         <a-sky src="#panorama1"></a-sky>
-        <a-box
+        <!-- Weiße Kugel als klickbares Objekt zum Wechsel zu Szene 2 -->
+        <a-sphere
           id="toScene2"
           class="clickable"
           position="0 1 -3"
-          color="red"
-          depth="0.6"
-          height="0.6"
-          width="0.6"
-        ></a-box>
+          color="white"
+          radius="0.3"
+        ></a-sphere>
+        <!-- Textanweisung für den Nutzer -->
         <a-text
-          value="Click the red cube to switch to Scene 2"
-          position="-1.5 2 -3"
+          value="Click the white ball to switch to Scene 2"
+          position="-2 2 -3"
           color="white"
         ></a-text>
       </a-entity>
 
-      <!-- Szene 2 -->
+      <!-- Szene 2: Zweite 360°-Panorama-Szene mit Navigationskugel -->
+      <!-- Anfangs weit entfernt positioniert, um nicht sichtbar zu sein -->
       <a-entity id="scene2" position="0 9999 0">
         <a-sky src="#panorama2"></a-sky>
-        <a-box
+        <!-- Weiße Kugel als klickbares Objekt zum Wechsel zurück zu Szene 1 -->
+        <a-sphere
           id="toScene1"
           class="clickable"
           position="0 1 -3"
-          color="blue"
-          depth="0.6"
-          height="0.6"
-          width="0.6"
-        ></a-box>
+          color="white"
+          radius="0.3"
+        ></a-sphere>
         <a-text
-          value="click the blue cube to switch to Scene 1"
-          position="-1.5 2 -3"
+          value="Click the white ball to switch to Scene 1"
+          position="-2 2 -3"
           color="white"
         ></a-text>
       </a-entity>
@@ -69,37 +71,45 @@
 
     <script>
       // --- VR/AR-Modus nur auf mobilen Geräten ohne Controller ---
+      // Dieser Abschnitt prüft, ob das Gerät mobil ist und ob VR-Controller vorhanden sind,
+      // um die Benutzeroberfläche und Eingabemethoden entsprechend anzupassen.
       document.addEventListener("DOMContentLoaded", function() {
-        // Prüfe, ob das Gerät mobil ist
+        // Prüfe, ob das Gerät mobil ist (Smartphone/Tablet)
         var isMobile = AFRAME.utils.device.isMobile();
+        // Referenzen auf wichtige Elemente der Szene
         var scene = document.querySelector("#mainScene");
         var laserLeft = document.getElementById("laserLeft");
         var laserRight = document.getElementById("laserRight");
         var camera = document.getElementById("camera");
-        // Prüfe, ob Controller-Unterstützung vorhanden ist
+        // Prüfe, ob Controller-Unterstützung vorhanden ist (z.B. VR-Controller)
         var hasControllerSupport = false;
         if (navigator.getGamepads) {
           var gamepads = navigator.getGamepads();
           hasControllerSupport = Array.from(gamepads).some(gp => gp && gp.connected);
         }
         if (isMobile && !hasControllerSupport) {
-          // VR-Modus aktivieren, Controller entfernen, Cursor auf gaze (fuse) umstellen
+          // Auf mobilen Geräten ohne Controller:
+          // VR-Modus aktivieren, Controller-Modelle entfernen, Cursor auf gaze (Fokus durch Blick) umstellen
           scene.setAttribute("vr-mode-ui", "enabled: true");
           if (laserLeft) laserLeft.parentNode.removeChild(laserLeft);
           if (laserRight) laserRight.parentNode.removeChild(laserRight);
           if (camera) {
+            // Cursor reagiert auf Blickrichtung mit Fuse-Timeout (1.5 Sekunden)
             camera.setAttribute("cursor", "rayOrigin: entity; fuse: true; fuseTimeout: 1500");
           }
         } else {
-          // Desktop oder mobile mit Controller: VR-Modus deaktivieren oder Controller anzeigen
+          // Desktop oder mobile mit Controller:
+          // VR-Modus deaktivieren oder Controller anzeigen, Cursor auf Maus einstellen
           scene.setAttribute("vr-mode-ui", isMobile ? "enabled: true" : "enabled: false");
           if (isMobile) {
+            // Auf mobilen Geräten mit Controller: Controller sichtbar, Cursor auf Maus
             if (laserLeft) laserLeft.setAttribute("visible", "true");
             if (laserRight) laserRight.setAttribute("visible", "true");
             if (camera) {
               camera.setAttribute("cursor", "rayOrigin: mouse");
             }
           } else {
+            // Auf Desktop: Controller entfernen, Cursor auf Maus
             if (laserLeft) laserLeft.parentNode.removeChild(laserLeft);
             if (laserRight) laserRight.parentNode.removeChild(laserRight);
             if (camera) {
@@ -108,27 +118,39 @@
           }
         }
       });
+
+      // --- Szenewechsel-Logik ---
+      // Referenzen auf die beiden Szenen-Entitäten
       const scene1 = document.querySelector("#scene1");
       const scene2 = document.querySelector("#scene2");
 
+      // EventListener für die Kugel in Szene 1, wechselt zu Szene 2
       document.querySelector("#toScene2").addEventListener("click", () => {
+        // Szene 1 wird weit weg positioniert (unsichtbar)
         scene1.setAttribute("position", "0 9999 0");
+        // Szene 2 wird in die sichtbare Position gesetzt
         scene2.setAttribute("position", "0 0 0");
       });
 
+      // EventListener für die Kugel in Szene 2, wechselt zurück zu Szene 1
       document.querySelector("#toScene1").addEventListener("click", () => {
+        // Szene 2 wird weit weg positioniert (unsichtbar)
         scene2.setAttribute("position", "0 9999 0");
+        // Szene 1 wird in die sichtbare Position gesetzt
         scene1.setAttribute("position", "0 0 0");
       });
 
       // --- Pollen Spawning & Bewegung ---
-      const pollenCount = 50;
-      let pollenEntities = [];
-      let pollenMoveInterval = null;
-      let pollenSpawnInterval = null;
+      // Dieses System erzeugt viele kleine "Pollen"-Objekte, die in Szene 1 schweben und sich langsam bewegen.
 
+      const pollenCount = 50; // Anzahl der Pollen gleichzeitig
+      let pollenEntities = []; // Array zur Speicherung der Pollen-Elemente
+      let pollenMoveInterval = null; // Intervall für kontinuierliche Bewegung
+      let pollenSpawnInterval = null; // Intervall für periodisches Erzeugen neuer Pollen
+
+      // Funktion zum Erzeugen der Pollen in zufälligen Positionen mit Animationen
       function spawnPollen() {
-        // Alte Pollen entfernen
+        // Entferne alte Pollen aus der Szene, um Speicher zu sparen
         pollenEntities.forEach(p => {
           if (p.parentNode) p.parentNode.removeChild(p);
         });
@@ -136,22 +158,27 @@
 
         for (let i = 0; i < pollenCount; i++) {
           const pollen = document.createElement("a-entity");
-          // zufällige Position innerhalb eines größeren Bereichs (auch höher und weiter weg)
+          // Zufällige Position innerhalb eines großen Bereichs, damit Pollen auch höher und weiter weg schweben
           const x = (Math.random() - 0.5) * 20;
           const y = Math.random() * 8 + 1;
           const z = (Math.random() - 0.5) * 20;
+          // Geometrie: kleine Kugel mit Radius 0.02
           pollen.setAttribute("geometry", { primitive: "sphere", radius: 0.02 });
+          // Material: hellgelb, leicht transparent
           pollen.setAttribute("material", { color: "#ffff99", opacity: 0.8 });
+          // Setze Startposition
           pollen.setAttribute("position", `${x} ${y} ${z}`);
 
-          // Animation: langsames Auf- und Abbewegen (Schweben) in allen 3 Richtungen
+          // Animationen: Schweben in x-, y- und z-Richtung mit alternierender Bewegung
+          // Die Dauer und Zielpositionen sind zufällig variiert, um natürliches Schweben zu simulieren
+
           pollen.setAttribute("animation__floatX", {
             property: "position.x",
-            dir: "alternate",
-            dur: 4000 + Math.random() * 3000,
-            easing: "easeInOutSine",
-            loop: true,
-            to: x + (Math.random() * 0.6 - 0.3)
+            dir: "alternate", // Bewegung pendelt zwischen Start- und Zielwert
+            dur: 4000 + Math.random() * 3000, // Dauer zwischen 4 und 7 Sekunden
+            easing: "easeInOutSine", // Sanfte Beschleunigung und Verzögerung
+            loop: true, // Endlos wiederholen
+            to: x + (Math.random() * 0.6 - 0.3) // Zielposition leicht versetzt
           });
 
           pollen.setAttribute("animation__floatY", {
@@ -172,48 +199,53 @@
             to: z + (Math.random() * 0.6 - 0.3)
           });
 
-          // Speichere Startposition für Bewegung nach rechts
+          // Speichere Startposition und Offset für kontinuierliche Bewegung nach rechts (x-Achse)
           pollen._pollenBasePosition = { x, y, z };
-          pollen._pollenRightOffset = 0; // wird im Intervall erhöht
+          pollen._pollenRightOffset = 0; // Startwert für Verschiebung
 
+          // Füge das Pollen-Element der Szene 1 hinzu
           scene1.appendChild(pollen);
           pollenEntities.push(pollen);
         }
       }
 
+      // Funktion, die die kontinuierliche Bewegung der Pollen nach rechts steuert
       function startPollenMovement() {
         if (pollenMoveInterval) clearInterval(pollenMoveInterval);
         pollenMoveInterval = setInterval(() => {
           pollenEntities.forEach(pollen => {
-            // Leichte kontinuierliche Bewegung nach rechts (x+)
-            pollen._pollenRightOffset += 0.01; // Geschwindigkeit anpassbar
-            // Hole aktuelle Position
+            // Erhöhe den Offset für die x-Position, um Bewegung nach rechts zu simulieren
+            pollen._pollenRightOffset += 0.01; // Geschwindigkeit der Bewegung
+            // Hole aktuelle Position, um y- und z-Werte beizubehalten
             const pos = pollen.getAttribute("position");
-            // Setze neue Position (nur x erhöhen)
+            // Aktualisiere Position mit erhöhtem x-Wert
             pollen.setAttribute("position", {
               x: pollen._pollenBasePosition.x + pollen._pollenRightOffset,
               y: pos.y,
               z: pos.z
             });
           });
-        }, 50); // ca. 20 FPS
+        }, 50); // Intervall ca. 20 Frames pro Sekunde
       }
 
+      // Funktion zum Stoppen der kontinuierlichen Bewegung
       function stopPollenMovement() {
         if (pollenMoveInterval) clearInterval(pollenMoveInterval);
         pollenMoveInterval = null;
       }
 
-      // Spawning/Despawning alle paar Sekunden
+      // Funktion zum Starten des gesamten Pollen-Systems: Erzeugen und Bewegen
       function startPollenSpawning() {
         spawnPollen();
         startPollenMovement();
         if (pollenSpawnInterval) clearInterval(pollenSpawnInterval);
+        // Alle 4 Sekunden werden die Pollen neu erzeugt (Spawning/Despawning)
         pollenSpawnInterval = setInterval(() => {
           spawnPollen();
-        }, 4000); // Alle 4 Sekunden neue Pollen
+        }, 4000);
       }
 
+      // Funktion zum Stoppen des Pollen-Systems und Entfernen aller Pollen
       function stopPollenSpawning() {
         if (pollenSpawnInterval) clearInterval(pollenSpawnInterval);
         pollenSpawnInterval = null;
@@ -224,50 +256,61 @@
         pollenEntities = [];
       }
 
-      // Starte das System initial
+      // Initialer Start des Pollen-Systems beim Laden der Seite
       startPollenSpawning();
 
-      // Sterne in Szene 2 erzeugen
-      const starCount = 60;
+      // --- Sterne in Szene 2 erzeugen ---
+      // Dieses System erzeugt viele leuchtende Sterne mit Glow-Halo und interaktiven Effekten in Szene 2
+
+      const starCount = 60; // Anzahl der Sterne
+
       for (let i = 0; i < starCount; i++) {
         const star = document.createElement("a-entity");
-        // zufällige Position in einem Bereich, y-Werte zwischen 10 und 20, x- und z-Werte zwischen -25 und 25
+        // Zufällige Positionierung in einem großen Bereich
+        // y zwischen 10 und 20 (hoch oben), x und z zwischen -25 und 25
         const x = (Math.random() - 0.5) * 50;
         const y = Math.random() * 10 + 10;
         const z = (Math.random() - 0.5) * 50;
+        // Geometrie: Kugel mit Radius 0.1 als Stern
         star.setAttribute("geometry", { primitive: "sphere", radius: 0.1 });
+        // Material: Standard-Shader mit weißer Emission für Leuchteffekt
         star.setAttribute("material", { shader: "standard", emissive: "white", emissiveIntensity: 3 });
+        // Position setzen
         star.setAttribute("position", `${x} ${y} ${z}`);
+        // Klasse "clickable" für Raycaster-Interaktion
         star.classList.add("clickable");
 
-        // Glow-Halo als Kind hinzufügen
+        // Glow-Halo als Kindobjekt: größere, transparente Kugel um den Stern herum
         const halo = document.createElement("a-sphere");
         halo.setAttribute("radius", 0.25);
         halo.setAttribute("material", { color: "white", transparent: true, opacity: 0.15, shader: "standard" });
         star.appendChild(halo);
 
-        // Pulsierende Animation für Glow-Effekt
+        // Pulsierende Animation des Emissionsintensität-Werts für Glow-Effekt
         star.setAttribute("animation__pulse", {
           property: "material.emissiveIntensity",
-          dir: "alternate",
-          dur: 2000,
-          easing: "easeInOutSine",
-          loop: true,
-          from: 3,
-          to: 5
+          dir: "alternate", // Pendelbewegung zwischen min und max
+          dur: 2000, // Dauer 2 Sekunden
+          easing: "easeInOutSine", // Sanfte Ein- und Ausblendung
+          loop: true, // Endlos wiederholen
+          from: 3, // Startwert
+          to: 5 // Zielwert
         });
 
-        // EventListener für Aufleuchten bei cursor-fokus (raycaster-intersected)
+        // EventListener für Aufleuchten bei Cursor-Fokus (z.B. wenn der Raycaster den Stern trifft)
         star.addEventListener("raycaster-intersected", () => {
+          // Stoppe die Pulsationsanimation
           star.removeAttribute("animation__pulse");
+          // Setze Emissionsintensität auf einen hohen Wert für starkes Aufleuchten
           star.setAttribute("material", "emissiveIntensity", 10);
-          // Halo heller machen
+          // Halo heller machen, indem Opazität erhöht wird
           halo.removeAttribute("animation__opacityPulse");
           halo.setAttribute("material", "opacity", 0.6);
         });
 
-        // EventListener für sanftes Dimmen bei cursor-verlust (raycaster-intersected-cleared)
+        // EventListener für sanftes Dimmen, wenn der Cursor den Stern verlässt
         star.addEventListener("raycaster-intersected-cleared", () => {
+          // Starte die Pulsationsanimation wieder
           star.setAttribute("animation__pulse", {
             property: "material.emissiveIntensity",
             dir: "alternate",
@@ -277,7 +320,7 @@
             from: 3,
             to: 5
           });
-          // Halo sanft zurück auf pulsierende Basisopazität animieren
+          // Halo wird sanft auf eine pulsierende Basisopazität animiert
           halo.setAttribute("animation__opacityPulse", {
             property: "material.opacity",
             dir: "alternate",
@@ -289,6 +332,7 @@
           });
         });
 
+        // Füge den Stern der Szene 2 hinzu
         scene2.appendChild(star);
       }
     </script>
